@@ -1,7 +1,7 @@
 # Multistage build: builder image. Refer to https://docs.docker.com/build/building/multi-stage/ if you are unfamiliar
 # To push to dockerhub, you can run:
-# docker buildx build --platform linux/arm64  --push -t mrtnschwz/netz-ooe-sync:latest .
-FROM node:current-alpine3.19 as builder
+# docker buildx build --platform linux/arm64 --push -t mrtnschwz/netz-ooe-sync:<YYYY-MM-DD> -t mrtnschwz/netz-ooe-sync:latest .
+FROM node:26.14.0-alpine3.24 AS builder
 # Create app directory
 WORKDIR /app
 # A wildcard is used to ensure both package.json AND package-lock.json are copied
@@ -16,7 +16,7 @@ RUN npm run build
 RUN npm ci --omit=dev && npm cache clean --force
 
 # The actual image which will run the app
-FROM node:current-alpine3.19 as production
+FROM node:26.14.0-alpine3.24 AS production
 # Set the workdir
 WORKDIR /app
 

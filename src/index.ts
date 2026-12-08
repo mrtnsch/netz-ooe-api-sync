@@ -25,12 +25,25 @@ async function main() {
       pastDaysToSync)
     await syncHandler.doSync()
   } finally {
-    //close connection
-    await datasource?.destroy()
-
+    // destroy() on a DataSource that never connected throws and would mask the real error
+    if (datasource.isInitialized) await datasource.destroy()
   }
-
 }
 
-main().then(() => console.log(`Finished sync at ${new Date().toISOString()}.`))
+/** One line per error in the cause chain; never the raw objects, which can carry request config. */
+function describeError(error: unknown): string {
+  const lines: string[] = []
+  let current: unknown = error
+  for (let depth = 0; current !== undefined && depth < 5; depth++) {
+    lines.push(current instanceof Error ? `${current.name}: ${current.message}` : String(current))
+    current = current instanceof Error ? (current as { cause?: unknown }).cause : undefined
+  }
+  return lines.join('\n  caused by ')
+}
 
+main()
+  .then(() => console.log(`Finished sync at ${new Date().toISOString()}.`))
+  .catch((error) => {
+    console.error(`Sync failed at ${new Date().toISOString()}: ${describeError(error)}`)
+    process.exitCode = 1
+  })
